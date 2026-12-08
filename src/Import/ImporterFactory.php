@@ -13,6 +13,7 @@ use Jh\Import\Specification\ImportSpecification;
 use Jh\Import\Writer\Writer;
 use Magento\Framework\App\State;
 use Magento\Framework\Indexer\IndexerRegistry;
+use Magento\Framework\ObjectManagerInterface;
 
 /**
  * @author Aydin Hassan <aydin@wearejh.com>
@@ -54,6 +55,11 @@ class ImporterFactory
      */
     private $outputFactory;
 
+    /**
+     * @var ObjectManagerInterface
+     */
+    private $objectManager;
+
     public function __construct(
         ReportFactory $reportFactory,
         Factory $archiverFactory,
@@ -61,7 +67,8 @@ class ImporterFactory
         Locker $locker,
         IndexerRegistry $indexerRegistry,
         ProgressFactory $progressFactory,
-        OutputFactory $outputFactory
+        OutputFactory $outputFactory,
+        ObjectManagerInterface $objectManager
     ) {
         $this->reportFactory = $reportFactory;
         $this->archiverFactory = $archiverFactory;
@@ -70,19 +77,20 @@ class ImporterFactory
         $this->indexerRegistry = $indexerRegistry;
         $this->progressFactory = $progressFactory;
         $this->outputFactory = $outputFactory;
+        $this->objectManager = $objectManager;
     }
 
     public function create(Source $source, ImportSpecification $specification, Writer $writer): Importer
     {
-        return new Importer(
-            $source,
-            $specification,
-            $writer,
-            $this->reportFactory,
-            $this->archiverFactory,
-            $this->locker,
-            new Indexer($this->indexerRegistry, $this->outputFactory->get()),
-            $this->progressFactory->get()
-        );
+        return $this->objectManager->create(Importer::class, [
+            'source' => $source,
+            'importSpecification' => $specification,
+            'writer' => $writer,
+            'reportFactory' => $this->reportFactory,
+            'archiverFactory' => $this->archiverFactory,
+            'locker' => $this->locker,
+            'indexer' => new Indexer($this->indexerRegistry, $this->outputFactory->get()),
+            'progress' => $this->progressFactory->get(),
+        ]);
     }
 }
